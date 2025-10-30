@@ -1,0 +1,9 @@
+# Dependencias de Node.js
+node_modules
+
+# Archivos locales o de entrega
+instrucciones.txt
+UF1846_AF_node_express_ejs_pastisseria_Maya.docx
+
+# Variables de entorno
+.envgit
