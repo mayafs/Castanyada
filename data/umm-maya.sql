@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.0.43, for Win64 (x86_64)
 --
--- Host: localhost    Database: umm-maya
+-- Host: 127.0.0.1    Database: umm-maya
 -- ------------------------------------------------------
 -- Server version	8.4.6
 
@@ -24,15 +24,16 @@ DROP TABLE IF EXISTS `sweets`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `sweets` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `menu_name_cat` varchar(500) NOT NULL,
+  `menu_name_cat` varchar(500) DEFAULT NULL,
+  `name_cat` varchar(500) DEFAULT NULL,
   `descripcio_cat` varchar(500) DEFAULT NULL,
   `menu_name_esp` varchar(500) DEFAULT NULL,
   `name_esp` varchar(500) DEFAULT NULL,
   `descripcio_esp` varchar(500) DEFAULT NULL,
-  `preu` decimal(6,2) DEFAULT NULL,
+  `preu` varchar(40) DEFAULT NULL,
   `img` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -41,6 +42,7 @@ CREATE TABLE `sweets` (
 
 LOCK TABLES `sweets` WRITE;
 /*!40000 ALTER TABLE `sweets` DISABLE KEYS */;
+INSERT INTO `sweets` VALUES (1,'Castanyada','Panellets de pinyons','Elaborats amb pinyons de primera qualitat.','Castañada','Panellets de piñones','Elaborados con piñones de primera calidad.','7.95 €/Kg','panellets-pinyons.jpeg'),(2,'Castanyada','Panellets d\'ametlla','Fets amb ametlles torrades i sucre.','Castañada','Panellets de almendra','Hechos con almendras tostadas y azúcar.','6.95 €/Kg','panellets-dametlla-2.jpeg'),(3,'Castanyada','Assortiment de panellets','Assortiment de panellets: pinyons, ametlla i coco.','Castañada','Surtido de panellets','Surtido de panellets: piñones, almendra y coco.','7.25 €/Kg','Panellets-assortiment.webp'),(4,'Castanyada','Castanyes al forn','Castanyes al forn acabades de coure.','Castañada','Castañas al horno','Castañas al horno recién hechas.','5.25 €/Kg','castanyes.webp'),(5,'Pastissos','Pastís de xocolata','Pastís esponjós amb cobertura de xocolata negra.','Pasteles','Pastel de chocolate','Pastel esponjoso con cobertura de chocolate negro','15.00 €/u','pastis-de-xocolata_2.jpg'),(6,'Pastissos','Pastís de maduixa','Pastís fresc amb crema i maduixes naturals.','Pasteles','Pastel de fresa','Pastel fresco con crema y fresas naturales.','14.50 €/u','pastis-de-maduixa.webp'),(7,'Brioixeria','Croissant de mantega','Croissant artesanal fet amb mantega de primera qualitat.','Bollería','Croissant de mantequilla','Croissant artesanal hecho con mantequilla de primera calidad.','2.50 €/u','croissants.webp'),(8,'Brioixeria','Croissant de xocolata','Croissant farcit de xocolata suau i cremosa.','Bollería','Croissant de chocolate','Croissant relleno de chocolate suave y cremoso.','2.80 €/u','croissant_xocolata.webp'),(9,'Brioixeria','Ensaimada','Ensaimada tradicional mallorquina, lleugera i esponjosa.','Bollería','Ensaimada','Ensaimada tradicional mallorquina, ligera y esponjosa.','3.00 €/u','ensaimada.webp');
 /*!40000 ALTER TABLE `sweets` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -53,15 +55,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-10-30  9:28:44
-use `umm-maya`;
-select * from sweets;
-ALTER TABLE sweets
-ADD COLUMN name_cat VARCHAR(255);
-select * from sweets;
-ALTER TABLE sweets
-MODIFY COLUMN name_cat VARCHAR(255) AFTER menu_name_cat;
-select * from sweets;
-ALTER TABLE sweets
-MODIFY COLUMN preu VARCHAR(50);
-select * from sweets;
+-- Dump completed on 2025-10-30 16:16:32

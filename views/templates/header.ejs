@@ -5,13 +5,15 @@
             </div>
             <div>
                 <%- menu %>
-                <div class="idiomes">
-                    <% if (lang === "ESP") { %>
-                        <p><a href="/esp"><%= lang %></a></p>
-                    <% } else { %>
-                    <p><a href="/"><%= lang %></a></p>
-                    <% } %>
-                </div>
+            <div class="idiomes">
+            <% if (lang === "CAT") { %>
+             <!-- Estamos en catalán → opción de cambiar a español -->
+                <p><a href="/">Català</a></p>
+            <% } else { %>
+                <!-- Estamos en español → opción de cambiar a catalán -->
+                <p><a href="/esp">Español</a></p>
+            <% } %>
+            </div>
             </div>            
         </nav>
     </header>

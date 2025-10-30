@@ -1,128 +1,151 @@
-// Cargar módulos
+// Cargar los módulos
 const express = require("express");
 const path = require("node:path");
-const fs = require("node:fs");
+const mysql2 = require("mysql2");
+const methodOverride = require("method-override");
 const crypto = require("node:crypto");
-const mysql = require("mysql2/promise");
 
-// Crear servidor
 const app = express();
 
-// Configuración
-const PORT = process.env.PORT || 6666;
+// ----------------- CONFIGURACIÓN DEL SERVIDOR -----------------
+process.loadEnvFile(); // carga variables de entorno si existen
+PORT = process.env.PORT || 3000;
+
 app.set("views", "./views");
 app.set("view engine", "ejs");
 app.use(express.static(path.join(__dirname, "../public")));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(methodOverride("_method"));
 
-// Función para importar JSON a MySQL
-async function importarJSON() {
-  try {
-    // Leer JSON
-    const data = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/pastisseria.json"), "utf8"));
+// ----------------- CONFIGURACIÓN DE MYSQL -----------------
+const connection = mysql2.createConnection({
+  host: "localhost",
+  port: 3306,
+  user: "magda",
+  password: "magda",
+  database: "umm-maya"
+});
 
-    // Conectar a MySQL
-    const connection = await mysql.createConnection({
-      host: "localhost",
-      user: "magda",
-      password: "magda",
-      database: "Umm-Maya"
-    });
+// ----------------- FUNCIONES -----------------
 
-    console.log("Conectado a la base de datos correctamente.");
-
-
-    // Insertar registros
-    for (const item of data) {
-      try {
-        await connection.execute(
-          `INSERT INTO sweets (menu_name_cat, name_cat, descripcio_cat, menu_name_esp, name_esp, descripcio_esp, preu, img)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            item.menu_name_cat,
-            item.name_cat,
-            item.descripcio_cat,
-            item.menu_name_esp,
-            item.name_esp,
-            item.descripcio_esp,
-            item.preu,
-            item.img
-          ]
-        );
-        console.log(`Insertado: ${item.name_cat}`);
-      } catch (err) {
-        console.error(`Error al insertar ${item.name_cat}:`, err.message);
-      }
-    }
-
-    console.log("Importación completa.");
-    await connection.end();
-
-  } catch (err) {
-    console.error("Error al importar JSON:", err.message);
-  }
-}
-
-// Ejecutar la importación al iniciar
-importarJSON();
-
-// Cargar JSON en memoria para el menú
-let productes = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/pastisseria.json"), "utf8"));
-
-// Función para crear menú
-function crearMenu(json, lang = "cat") {
+// Generar menú según idioma
+function crearMenu(productos, lang) {
   let tipusProductes = [];
   let menu = "<ul>";
 
-  if (lang === "cat") {
-    json.forEach((producte) => {
-      if (!tipusProductes.includes(producte.menu_name_cat)) tipusProductes.push(producte.menu_name_cat);
+  if (lang.toUpperCase() === "CAT") {
+    productos.forEach(p => {
+      if (!tipusProductes.includes(p.menu_name_cat)) tipusProductes.push(p.menu_name_cat);
     });
   } else {
-    json.forEach((producte) => {
-      if (!tipusProductes.includes(producte.menu_name_esp)) tipusProductes.push(producte.menu_name_esp);
+    productos.forEach(p => {
+      if (!tipusProductes.includes(p.menu_name_esp)) tipusProductes.push(p.menu_name_esp);
     });
   }
 
-  tipusProductes.forEach((tipus) => {
-    menu += `<li><a href="/${tipus.toLocaleLowerCase()}">${tipus}</a></li>`;
+  tipusProductes.forEach(tipus => {
+    menu += `<li><a href="/${tipus.toLowerCase()}">${tipus}</a></li>`;
   });
+
   menu += "</ul>";
   return menu;
 }
 
-const menu = crearMenu(productes);
+// Obtener productos (promesa)
+function seleccionarProductos() {
+  return new Promise((resolve, reject) => {
+    connection.execute("SELECT * FROM sweets", (err, result) => {
+      if (err) reject(err);
+      else resolve(result);
+    });
+  });
+}
 
-// Rutas
-app.get("/", (req, res) => {
-  const menu = crearMenu(productes, "cat");
-  res.render("index", { title: "Umm...!", menu, productes, lang: "CAT" });
+// ----------------- RUTAS -----------------
+
+// Página principal en catalán
+app.get("/", async (req, res) => {
+  try {
+    const productos = await seleccionarProductos();
+    const menu = crearMenu(productos, "CAT");
+    res.render("index", { title: "Umm...!", menu, productes: productos, lang: "CAT" });
+  } catch (err) {
+    res.send(err.message);
+  }
 });
 
-app.get("/esp", (req, res) => {
-  const menu = crearMenu(productes, "esp");
-  res.render("inicio", { title: "Umm...!", menu, productes });
+// Página en español
+app.get("/esp", async (req, res) => {
+  try {
+    const productos = await seleccionarProductos();
+    const menu = crearMenu(productos, "ESP");
+    res.render("inicio", { title: "Umm...!", menu, productes: productos, lang: "ESP" });
+  } catch (err) {
+    res.send(err.message);
+  }
 });
 
-app.get("/admin", (req, res) => {
-  res.render("admin", { title: "Gestió", menu, productes });
+// Página de administración con formulario
+app.get("/admin", async (req, res) => {
+  try {
+    const productos = await seleccionarProductos();
+    const menu = crearMenu(productos, "CAT");
+    res.render("admin", { title: "Administración", menu, productes: productos, lang: "CAT" });
+  } catch (err) {
+    res.send(err.message);
+  }
 });
 
+// Insertar nuevo producto desde formulario
 app.post("/insert", (req, res) => {
   const body = req.body;
-  body.id = crypto.randomUUID();
-  productes.push(body);
-  fs.writeFileSync(path.join(__dirname, "../data/pastisseria.json"), JSON.stringify(productes, null, 2));
-  res.redirect("/admin");
+
+  const query = `
+    INSERT INTO sweets
+    (menu_name_cat, name_cat, descripcio_cat, menu_name_esp, name_esp, descripcio_esp, preu, img)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+  const values = [
+    body.menu_name_cat,
+    body.name_cat,
+    body.descripcio_cat,
+    body.menu_name_esp,
+    body.name_esp,
+    body.descripcio_esp,
+    body.preu,
+    body.img
+  ];
+
+  connection.execute(query, values, async (err, result) => {
+    if (err) {
+      console.error("Error al insertar producto:", err);
+      return res.send("Error al insertar el producto en la base de datos");
+    }
+
+    try {
+      const productos = await seleccionarProductos();
+      const menu = crearMenu(productos, "CAT");
+      res.render("admin", { title: "Administración", menu, productes: productos, lang: "CAT" });
+    } catch (err2) {
+      res.send("Producto insertado, pero error al cargar el menú");
+    }
+  });
 });
 
-// 404
-app.use((req, res) => {
-  res.render("404", { title: "Error 404", menu });
+// ----------------- 404 -----------------
+app.use(async (req, res) => {
+  try {
+    const productos = await seleccionarProductos();
+    const menu = crearMenu(productos, "CAT");
+    res.status(404).render("404", { title: "Error 404", menu });
+  } catch (err) {
+    res.status(404).send("Página no encontrada");
+  }
 });
 
-// Iniciar servidor
+// ----------------- SERVIDOR -----------------
 app.listen(PORT, () => {
   console.log(`Servidor arrancado en http://localhost:${PORT}`);
 });
